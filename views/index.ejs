@@ -1,0 +1,285 @@
+<%
+const inp = 'w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink3 hover:border-white/15 focus:border-accent focus:ring-4 focus:ring-accent/15'
+const addBtn = `<button type="button" data-add class="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-[#120f2b] shadow-[0_8px_24px_-8px_rgba(139,124,255,0.7)] outline-none transition hover:brightness-110 focus-visible:ring-4 focus-visible:ring-accent/30 active:scale-[0.97]"><i data-lucide="plus" stroke-width="2.5" class="size-4"></i> <span class="hidden sm:inline">Add Project</span><span class="sm:hidden">Add</span></button>`
+const empties = {
+  none: ['folder-plus', 'No projects yet', 'Add your first website, app or tool to start building your hub.'],
+  favorites: ['star', 'No favorites yet', 'Star the projects you reach for most and they will live here.'],
+  recent: ['clock', 'No recent activity', 'Projects you open will show up here with their last-accessed time.'],
+  archived: ['archive', 'Nothing archived', 'Projects you archive are tucked away here, and can be restored any time.'],
+  search: ['search-x', 'No results found', 'Nothing matches your search. Try a different keyword or clear the filters.'],
+}
+const settingsBtn = 'rounded-lg border border-line bg-elev px-3.5 py-2 text-[13px] font-medium transition hover:border-white/20'
+const nextField = `<input type="hidden" name="next" value="${currentUrl.replace(/&/g, '&amp;')}">`
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Hub</title>
+  <link rel="icon" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      --color-bg: #0b0c0f;
+      --color-side: #101217;
+      --color-card: #171a21;
+      --color-elev: #1d2129;
+      --color-ink: #f5f5f7;
+      --color-ink2: #9298a5;
+      --color-ink3: #626a78;
+      --color-accent: #8b7cff;
+      --color-line: rgba(255, 255, 255, 0.07);
+    }
+    @layer base {
+      html, body { min-height: 100%; }
+      body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; }
+      ::selection { background: rgba(139, 124, 255, 0.35); }
+      button { cursor: pointer; }
+      * { scrollbar-width: thin; scrollbar-color: #262b36 transparent; }
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .anim-pop { animation: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .anim-fade { animation: fade 0.2s ease; }
+    .anim-rise { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  </style>
+</head>
+<body class="min-h-full bg-bg font-sans text-ink">
+
+  <aside class="fixed inset-y-0 left-0 hidden w-60 border-r border-line bg-side lg:block"><%- include('sidebar') %></aside>
+
+  <!-- Menu mobile -->
+  <div id="drawer" class="anim-fade fixed inset-0 z-40 hidden lg:hidden">
+    <div data-drawer-close class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="anim-pop absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-side">
+      <button type="button" data-drawer-close aria-label="Close menu" class="absolute right-3 top-4 grid size-8 place-items-center rounded-lg text-ink3 hover:bg-white/5"><i data-lucide="x" class="size-[18px]"></i></button>
+      <%- include('sidebar') %>
+    </aside>
+  </div>
+
+  <div class="lg:pl-60">
+    <header class="sticky top-0 z-20 border-b border-line bg-bg/80 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-4 sm:px-8 sm:py-5">
+        <button type="button" data-drawer-open aria-label="Open menu" class="grid size-10 place-items-center rounded-xl border border-line bg-card text-ink2 lg:hidden"><i data-lucide="menu" class="size-[18px]"></i></button>
+        <div class="min-w-0 flex-1">
+          <h1 class="truncate text-xl font-semibold tracking-tight sm:text-2xl"><%= title %></h1>
+          <p class="mt-0.5 hidden truncate text-sm text-ink2 sm:block"><%= subtitle %></p>
+        </div>
+        <% if (view !== 'settings') { %>
+          <form method="get" action="/" class="group relative order-last w-full md:order-none md:w-72">
+            <% if (view !== 'overview') { %><input type="hidden" name="view" value="<%= view %>"><% } %>
+            <% if (chip !== 'All') { %><input type="hidden" name="cat" value="<%= chip %>"><% } %>
+            <% if (sort !== 'Recently Added') { %><input type="hidden" name="sort" value="<%= sort %>"><% } %>
+            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 size-[15px] -translate-y-1/2 text-ink3 transition group-focus-within:text-accent"></i>
+            <input name="q" value="<%= q %>" placeholder="Search your projects..." class="<%= inp %> py-2.5 pl-10 pr-9" />
+            <% if (q) { %><a href="<%= href({ q: '' }) %>" aria-label="Clear search" class="absolute right-2.5 top-1/2 grid size-5 -translate-y-1/2 place-items-center rounded-md text-ink3 hover:bg-white/10 hover:text-ink"><i data-lucide="x" class="size-[13px]"></i></a><% } %>
+          </form>
+        <% } %>
+        <%- addBtn %>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-[1280px] px-4 pb-28 pt-6 sm:px-8 sm:pt-8 lg:pb-16">
+      <% if (view === 'overview') { %>
+        <section class="anim-rise mb-10 sm:mb-12">
+          <p class="text-[11px] font-medium uppercase tracking-[0.2em] text-accent">Personal Workspace</p>
+          <h2 class="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl">Your digital <span class="text-ink3">universe.</span></h2>
+          <p class="mt-4 max-w-md text-base text-ink2 sm:text-lg">All your websites, tools and projects, organized in one place.</p>
+          <div class="mt-8 grid gap-3 sm:mt-10 sm:grid-cols-3">
+            <% stats.forEach((s) => { %>
+              <div class="flex items-center gap-4 rounded-2xl border border-line bg-card px-5 py-4 transition hover:border-white/15">
+                <div class="grid size-10 place-items-center rounded-xl bg-accent/10 text-accent"><i data-lucide="<%= s.icon %>" stroke-width="1.8" class="size-[17px]"></i></div>
+                <div>
+                  <p class="text-3xl font-semibold leading-none tracking-tight tabular-nums"><%= s.value %></p>
+                  <p class="mt-1.5 text-xs font-medium text-ink2"><%= s.label %> <span class="text-ink3">· <%= s.note %></span></p>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </section>
+      <% } %>
+
+      <% if (view === 'settings') { %>
+        <section class="anim-rise max-w-2xl space-y-6">
+          <div class="divide-y divide-line rounded-2xl border border-line bg-card">
+            <% [['newTab', 'Open projects in a new tab', 'Keep Digital Hub open while you browse.'], ['showStatus', 'Show status badges', 'Display Live, Development and Archived on cards.']].forEach(([k, t, s]) => { %>
+              <form method="post" action="/settings/toggle/<%= k %>">
+                <%- nextField %>
+                <button role="switch" aria-checked="<%= prefs[k] %>" class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left">
+                  <span><span class="block text-sm font-medium"><%= t %></span><span class="mt-0.5 block text-[13px] text-ink2"><%= s %></span></span>
+                  <span class="relative h-6 w-10 shrink-0 rounded-full transition <%= prefs[k] ? 'bg-accent' : 'bg-white/10' %>">
+                    <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all <%= prefs[k] ? 'left-[18px]' : 'left-0.5' %>"></span>
+                  </span>
+                </button>
+              </form>
+            <% }) %>
+          </div>
+          <div class="divide-y divide-line rounded-2xl border border-line bg-card">
+            <form method="post" action="/settings/clear-recent" class="flex items-center justify-between gap-4 px-5 py-4">
+              <%- nextField %>
+              <span><span class="block text-sm font-medium">Clear recent activity</span><span class="mt-0.5 block text-[13px] text-ink2">Forget when projects were last opened.</span></span>
+              <button class="<%= settingsBtn %>">Clear</button>
+            </form>
+            <form method="post" action="/settings/restore-demo" onsubmit="return confirm('Replace your library with the nine example projects?')" class="flex items-center justify-between gap-4 px-5 py-4">
+              <%- nextField %>
+              <span><span class="block text-sm font-medium">Restore demo projects</span><span class="mt-0.5 block text-[13px] text-ink2">Replace your library with the nine example projects.</span></span>
+              <button class="<%= settingsBtn %>">Restore</button>
+            </form>
+            <form method="post" action="/settings/remove-all" onsubmit="return confirm('Remove ALL projects? This cannot be undone.')" class="flex items-center justify-between gap-4 px-5 py-4">
+              <%- nextField %>
+              <span><span class="block text-sm font-medium">Remove all projects</span><span class="mt-0.5 block text-[13px] text-ink2">Start with an empty hub.</span></span>
+              <button class="rounded-lg border border-red-400/20 bg-red-400/5 px-3.5 py-2 text-[13px] font-medium text-red-400 transition hover:bg-red-400/10">Remove</button>
+            </form>
+          </div>
+          <p class="px-1 text-xs text-ink3">Digital Hub · Data is stored in MongoDB.</p>
+        </section>
+      <% } else { %>
+        <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <% if (view.startsWith('cat:') || view === 'recent') { %>
+            <p class="text-sm text-ink2"><%= list.length %> project<%= list.length === 1 ? '' : 's' %></p>
+          <% } else { %>
+            <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0">
+              <% ['All', ...CATEGORIES].forEach((c) => { %>
+                <a href="<%= href({ cat: c === 'All' ? '' : c }) %>" class="shrink-0 rounded-full border px-4 py-1.5 text-[13px] font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-accent/70 <%= chip === c ? 'border-accent/40 bg-accent/15 text-ink' : 'border-line bg-card text-ink2 hover:border-white/15 hover:text-ink' %>"><%= c %></a>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <% if (view !== 'recent') { %>
+            <div class="relative self-start lg:self-auto">
+              <button type="button" data-toggle="#sortMenu" class="flex items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-[13px] font-medium text-ink2 outline-none transition hover:border-white/15 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/70">
+                <i data-lucide="arrow-up-down" class="size-3.5"></i> <%= sort %> <i data-lucide="chevron-down" class="size-3.5"></i>
+              </button>
+              <div id="sortMenu" class="anim-pop absolute left-0 z-30 mt-2 hidden w-48 rounded-xl border border-white/10 bg-elev p-1 shadow-2xl shadow-black/60 lg:left-auto lg:right-0">
+                <% SORTS.forEach((s) => { %>
+                  <a href="<%= href({ sort: s === 'Recently Added' ? '' : s }) %>" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13px] text-ink hover:bg-white/5">
+                    <%= s %> <% if (sort === s) { %><i data-lucide="check" class="size-3.5 text-accent"></i><% } %>
+                  </a>
+                <% }) %>
+              </div>
+            </div>
+          <% } %>
+        </div>
+
+        <% if (list.length === 0) { const [icon, etitle, etext] = empties[emptyKind] %>
+          <div class="anim-fade flex flex-col items-center rounded-3xl border border-dashed border-white/10 px-6 py-20 text-center">
+            <div class="relative mb-6 grid size-24 place-items-center">
+              <span class="absolute inset-0 rounded-full border border-line"></span>
+              <span class="absolute inset-3 rounded-full border border-line"></span>
+              <span class="absolute inset-6 rounded-full bg-accent/10"></span>
+              <span class="absolute -right-1 top-3 size-2 rounded-full bg-accent/60"></span>
+              <span class="absolute -left-1 bottom-4 size-1.5 rounded-full bg-white/20"></span>
+              <i data-lucide="<%= icon %>" stroke-width="1.6" class="relative size-[22px] text-accent"></i>
+            </div>
+            <h3 class="text-lg font-semibold tracking-tight"><%= etitle %></h3>
+            <p class="mt-1.5 max-w-xs text-sm leading-relaxed text-ink2"><%= etext %></p>
+            <% if (noProjects) { %>
+              <div class="mt-6"><%- addBtn %></div>
+            <% } else if (q || chip !== 'All') { %>
+              <div class="mt-6"><a href="<%= href({ q: '', cat: '' }) %>" class="rounded-xl border border-line bg-card px-4 py-2 text-sm font-medium hover:border-white/20">Clear filters</a></div>
+            <% } %>
+          </div>
+        <% } else { %>
+          <div class="space-y-10">
+            <% groups.forEach(([g, items], gi) => { %>
+              <div>
+                <% if (g) { %><h3 class="mb-4 text-xs font-medium uppercase tracking-[0.14em] text-ink3"><%= g %></h3><% } %>
+                <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  <% items.forEach((p, i) => { %><%- include('card', { p, i: i + gi * 3 }) %><% }) %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      <% } %>
+    </main>
+  </div>
+
+  <!-- Navegação inferior (mobile) -->
+  <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-side/90 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+    <% [...NAV, { id: 'archived', label: 'Archived', icon: 'archive' }, { id: 'settings', label: 'Settings', icon: 'settings' }].forEach((n) => { %>
+      <a href="<%= href({ view: n.id, cat: '', q: '' }) %>" class="flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition <%= view === n.id ? 'text-accent' : 'text-ink3' %>">
+        <i data-lucide="<%= n.icon %>" stroke-width="1.8" class="size-[19px]"></i><%= n.label.replace('Recently Opened', 'Recent').replace('All Projects', 'Projects') %>
+      </a>
+    <% }) %>
+  </nav>
+
+  <% if (toast) { %>
+    <div id="toast" role="status" class="anim-pop fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-white/10 bg-elev px-4 py-2.5 text-sm shadow-2xl shadow-black/60 lg:bottom-8">
+      <span class="grid size-5 place-items-center rounded-full bg-emerald-400/15 text-emerald-400"><i data-lucide="check" stroke-width="3" class="size-3"></i></span><%= toast %>
+    </div>
+  <% } %>
+
+  <!-- Modal: adicionar / editar -->
+  <dialog id="projectDialog" class="m-auto w-[calc(100%-1.5rem)] max-w-xl bg-transparent p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm">
+    <form id="projectForm" method="post" action="/projects" class="anim-pop flex max-h-[92vh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-card shadow-2xl shadow-black/70">
+      <%- nextField %>
+      <div class="flex items-start justify-between px-6 pb-2 pt-6 sm:px-7">
+        <div>
+          <h2 id="dTitle" class="text-lg font-semibold tracking-tight">Add project</h2>
+          <p id="dSub" class="mt-0.5 text-sm text-ink2">Add a new website, app or tool to your hub.</p>
+        </div>
+        <button type="button" data-close aria-label="Close" class="-mr-2 grid size-8 place-items-center rounded-lg text-ink3 transition hover:bg-white/5 hover:text-ink"><i data-lucide="x" class="size-[18px]"></i></button>
+      </div>
+
+      <div class="space-y-4 overflow-y-auto px-6 py-4 sm:px-7">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Project Name</span>
+            <input name="name" required autofocus placeholder="e.g. Nexus" class="<%= inp %>" /></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Website URL</span>
+            <input name="url" type="url" required placeholder="https://" class="<%= inp %>" /></label>
+        </div>
+        <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Description</span>
+          <textarea name="description" rows="2" placeholder="A short line about what it does" class="<%= inp %> resize-none"></textarea></label>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Category</span>
+            <select name="category" class="<%= inp %>"><% CATEGORIES.forEach((c) => { %><option value="<%= c %>" <%= c === 'Websites' ? 'selected' : '' %>><%= c %></option><% }) %></select></label>
+          <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Status</span>
+            <select name="status" class="<%= inp %>"><% STATUSES.forEach((s) => { %><option value="<%= s %>" <%= s === 'Development' ? 'selected' : '' %>><%= s %></option><% }) %></select></label>
+        </div>
+        <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Thumbnail URL</span>
+          <input name="thumb" type="url" placeholder="https://…/screenshot.png" class="<%= inp %>" />
+          <span class="mt-1.5 block text-xs text-ink3">Optional. Leave empty to use a generated preview.</span></label>
+        <label class="block"><span class="mb-1.5 block text-xs font-medium text-ink2">Tags</span>
+          <input name="tags" placeholder="design, saas…" class="<%= inp %>" />
+          <span class="mt-1.5 block text-xs text-ink3">Separate with commas (up to 6).</span></label>
+        <label class="flex cursor-pointer items-center justify-between rounded-xl border border-line bg-bg px-4 py-3 transition hover:border-white/15">
+          <span class="flex items-center gap-3">
+            <i data-lucide="star" class="size-4 text-ink3"></i>
+            <span><span class="block text-sm font-medium">Mark as favorite</span><span class="block text-xs text-ink3">Pin it to your Favorites view</span></span>
+          </span>
+          <input type="checkbox" name="favorite" class="peer sr-only" />
+          <span class="relative h-6 w-10 rounded-full bg-white/10 transition peer-checked:bg-accent peer-focus-visible:ring-4 peer-focus-visible:ring-accent/30 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:after:left-[18px]"></span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2.5 border-t border-line bg-side/60 px-6 py-4 sm:px-7">
+        <button type="button" data-close class="rounded-xl px-4 py-2.5 text-sm font-medium text-ink2 transition hover:bg-white/5 hover:text-ink">Cancel</button>
+        <button id="dSubmit" class="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-[#120f2b] shadow-[0_8px_24px_-8px_rgba(139,124,255,0.7)] outline-none transition hover:brightness-110 focus-visible:ring-4 focus-visible:ring-accent/30 active:scale-[0.98]">Add Project</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: confirmar exclusão -->
+  <dialog id="deleteDialog" class="m-auto w-[calc(100%-1.5rem)] max-w-sm bg-transparent p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm">
+    <form id="deleteForm" method="post" class="anim-pop rounded-3xl border border-white/10 bg-card p-6 shadow-2xl">
+      <%- nextField %>
+      <div class="mb-4 grid size-11 place-items-center rounded-full bg-red-400/10 text-red-400"><i data-lucide="trash-2" class="size-[18px]"></i></div>
+      <h3 class="text-lg font-semibold tracking-tight">Delete <span id="delName"></span>?</h3>
+      <p class="mt-1.5 text-sm text-ink2">This removes it from your hub. This action cannot be undone.</p>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button type="button" data-close class="rounded-xl px-4 py-2.5 text-sm font-medium text-ink2 hover:bg-white/5 hover:text-ink">Cancel</button>
+        <button class="rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-400">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

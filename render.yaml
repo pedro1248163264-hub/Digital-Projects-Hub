@@ -1,0 +1,12 @@
+# Opcional: permite criar o serviço no Render via "Blueprint"
+services:
+  - type: web
+    name: digital-hub
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
