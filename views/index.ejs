@@ -137,7 +137,10 @@ const nextField = `<input type="hidden" name="next" value="${currentUrl.replace(
               <button class="rounded-lg border border-red-400/20 bg-red-400/5 px-3.5 py-2 text-[13px] font-medium text-red-400 transition hover:bg-red-400/10">Remove</button>
             </form>
           </div>
-          <p class="px-1 text-xs text-ink3">Digital Hub · Data is stored in MongoDB.</p>
+          <div class="flex items-center justify-between px-1">
+            <p class="text-xs text-ink3">Digital Hub · Data is stored in MongoDB.</p>
+            <% if (authEnabled) { %><form method="post" action="/logout"><button class="text-xs font-medium text-ink2 hover:text-ink">Sign out</button></form><% } %>
+          </div>
         </section>
       <% } else { %>
         <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

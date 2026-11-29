@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const express = require('express')
 const mongoose = require('mongoose')
 const { thumbSvg } = require('./thumbs')
@@ -112,22 +113,46 @@ function goBack(req, res, toast) {
 // ---------- App ----------
 const app = express()
 app.set('view engine', 'ejs')
-Object.assign(app.locals, { CATEGORIES, STATUSES, SORTS, NAV, CAT_ICONS, timeAgo, thumbSvg })
+Object.assign(app.locals, { authEnabled: !!process.env.ADMIN_PASSWORD, CATEGORIES, STATUSES, SORTS, NAV, CAT_ICONS, timeAgo, thumbSvg })
 
-app.get('/healthz', (req, res) => res.send('ok'))
-
-// Senha opcional (HTTP Basic). Defina ADMIN_PASSWORD no Render para proteger o site.
-app.use((req, res, next) => {
-  const pass = process.env.ADMIN_PASSWORD
-  if (!pass) return next()
-  const [scheme, encoded] = (req.headers.authorization || '').split(' ')
-  const given = Buffer.from(encoded || '', 'base64').toString().split(':').slice(1).join(':')
-  if (scheme === 'Basic' && given === pass) return next()
-  res.set('WWW-Authenticate', 'Basic realm="Digital Hub"').status(401).send('Authentication required')
-})
-
+app.set('trust proxy', 1) // Render fica atrás de um proxy HTTPS
 app.use(express.static('public'))
 app.use(express.urlencoded({ extended: false }))
+app.get('/healthz', (req, res) => res.send('ok'))
+
+// ---------- Login (só senha) ----------
+// Defina ADMIN_PASSWORD para proteger o site. Sem ela, o site fica aberto.
+const PASSWORD = process.env.ADMIN_PASSWORD
+const sha = (v) => crypto.createHmac('sha256', 'digital-hub').update(String(v)).digest()
+const safeEqual = (a, b) => crypto.timingSafeEqual(sha(a), sha(b))
+const TOKEN = PASSWORD ? sha('session:' + PASSWORD).toString('hex') : ''
+const cookieOf = (req, name) => {
+  const part = (req.headers.cookie || '').split(';').map((c) => c.trim()).find((c) => c.startsWith(name + '='))
+  return part ? part.slice(name.length + 1) : ''
+}
+const setSession = (req, res, value, maxAge) =>
+  res.set('Set-Cookie', `dh_auth=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${req.secure ? '; Secure' : ''}`)
+
+app.get('/login', (req, res) => (PASSWORD ? res.render('login', { error: false }) : res.redirect('/')))
+app.post('/login', async (req, res) => {
+  if (!PASSWORD) return res.redirect('/')
+  if (safeEqual(req.body.password || '', PASSWORD)) {
+    setSession(req, res, TOKEN, 60 * 60 * 24 * 30) // lembra por 30 dias
+    return res.redirect('/')
+  }
+  await new Promise((r) => setTimeout(r, 1000)) // atrasa tentativas erradas
+  res.status(401).render('login', { error: true })
+})
+app.post('/logout', (req, res) => {
+  setSession(req, res, '', 0)
+  res.redirect('/login')
+})
+
+// Tudo abaixo exige estar logado
+app.use((req, res, next) => {
+  if (!PASSWORD || safeEqual(cookieOf(req, 'dh_auth'), TOKEN)) return next()
+  res.redirect('/login')
+})
 
 app.get('/', async (req, res) => {
   const view = String(req.query.view || 'overview')
@@ -263,5 +288,15 @@ async function start() {
   }
   const port = process.env.PORT || 3000
   app.listen(port, () => console.log(`Digital Hub rodando na porta ${port}`))
+
+  // Auto-ping a cada 12 min para o Render (plano gratuito) não hibernar o site.
+  // RENDER_EXTERNAL_URL é definida automaticamente pelo Render; localmente não pinga.
+  const pingUrl = process.env.PING_URL || process.env.RENDER_EXTERNAL_URL
+  if (pingUrl) {
+    const ping = () => fetch(pingUrl.replace(/\/$/, '') + '/healthz')
+      .then((r) => console.log(`auto-ping: ${r.status}`))
+      .catch((e) => console.error('auto-ping falhou:', e.message))
+    setInterval(ping, 12 * 60 * 1000)
+  }
 }
 start().catch((err) => { console.error(err); process.exit(1) })

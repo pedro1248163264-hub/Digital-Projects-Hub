@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Hub · Sign in</title>
+  <link rel="icon" href="/favicon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      --color-bg: #0b0c0f;
+      --color-card: #171a21;
+      --color-ink: #f5f5f7;
+      --color-ink2: #9298a5;
+      --color-ink3: #626a78;
+      --color-accent: #8b7cff;
+      --color-line: rgba(255, 255, 255, 0.07);
+    }
+    @layer base {
+      body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .anim-pop { animation: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  </style>
+</head>
+<body class="grid min-h-screen place-items-center bg-bg p-6 font-sans text-ink">
+  <form method="post" action="/login" class="anim-pop w-full max-w-sm rounded-3xl border border-white/10 bg-card p-7 shadow-2xl shadow-black/60">
+    <div class="mb-6 flex items-center gap-2.5">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+        <rect width="26" height="26" rx="8" fill="#8b7cff" fill-opacity=".15" />
+        <rect x=".5" y=".5" width="25" height="25" rx="7.5" stroke="#8b7cff" stroke-opacity=".4" />
+        <rect x="6.5" y="6.5" width="5.5" height="5.5" rx="1.6" fill="#8b7cff" />
+        <rect x="14" y="6.5" width="5.5" height="5.5" rx="1.6" fill="#8b7cff" fill-opacity=".55" />
+        <rect x="6.5" y="14" width="5.5" height="5.5" rx="1.6" fill="#8b7cff" fill-opacity=".55" />
+        <rect x="14" y="14" width="5.5" height="5.5" rx="1.6" fill="#8b7cff" fill-opacity=".25" />
+      </svg>
+      <span class="text-[15px] font-semibold tracking-tight">Digital Hub</span>
+    </div>
+    <h1 class="text-xl font-semibold tracking-tight">Welcome back</h1>
+    <p class="mt-1 text-sm text-ink2">Enter your password to continue.</p>
+    <label class="mt-6 block">
+      <span class="mb-1.5 block text-xs font-medium text-ink2">Password</span>
+      <input type="password" name="password" required autofocus autocomplete="current-password"
+        class="w-full rounded-xl border bg-bg px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink3 focus:ring-4 <%= error ? 'border-red-400/60 focus:ring-red-400/10' : 'border-line hover:border-white/15 focus:border-accent focus:ring-accent/15' %>" />
+    </label>
+    <% if (error) { %><p class="mt-2 text-xs text-red-400">Incorrect password. Try again.</p><% } %>
+    <button class="mt-6 w-full rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-[#120f2b] shadow-[0_8px_24px_-8px_rgba(139,124,255,0.7)] outline-none transition hover:brightness-110 focus-visible:ring-4 focus-visible:ring-accent/30 active:scale-[0.98]">Sign in</button>
+  </form>
+</body>
+</html>
